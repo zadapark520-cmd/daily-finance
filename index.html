@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>每日财经与新闻简报 | Daily Finance Brief</title>
+  <meta name="description" content="纯静态每日财经与新闻简报：汇聚央视直播直达、新闻联播要闻、A股美股分析、全球金融中心动态及市场情绪利好利空总结。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F172A'/%3E%3Cpath d='M6 21l6-6 5 4 9-10' stroke='%23EF4444' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 9h5v5' stroke='%23EF4444' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部导航栏与状态信息 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-kicker">DAILY MARKET &amp; MACRO INTELLIGENCE</div>
+          <h1 class="brand-title">每日财经与新闻简报</h1>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <div class="update-pill" id="lastUpdatedPill" title="数据来自同目录 data.json">
+          <span class="status-dot"></span>
+          <span class="update-label">最后更新时间：</span>
+          <strong id="lastUpdatedText">加载中...</strong>
+          <span class="session-tag" id="sessionLabel">--</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="refreshBtn" title="重新读取 data.json">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>刷新</span>
+          </button>
+          <button type="button" class="icon-btn" id="themeToggleBtn" title="切换浅色 / 深色模式" aria-label="切换主题">
+            <span id="themeIcon">🌙</span>
+            <span id="themeText">夜间</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快速锚点导航 -->
+    <nav class="sub-nav" aria-label="简报板块导航">
+      <div class="container sub-nav-inner">
+        <a href="#cctv-live" class="nav-pill nav-pill-live">📺 CCTV 直播</a>
+        <a href="#section-1" class="nav-pill">1. 联播与要闻</a>
+        <a href="#section-2" class="nav-pill">2. A股与美股</a>
+        <a href="#section-3" class="nav-pill">3. 全球金融中心</a>
+        <a href="#section-4" class="nav-pill">4. 情绪与利好利空</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <!-- 离线/CORS 提示条（仅在 file:// 直接打开且 fetch 被浏览器策略拦截时显示） -->
+    <div class="notice-banner hidden" id="fileProtocolNotice" role="alert">
+      <div class="notice-text">
+        <strong>本地文件直接预览模式：</strong>
+        当前通过 <code>file://</code> 协议打开，浏览器安全策略会阻止读取同目录 <code>data.json</code>，已自动加载内置今日示例数据以呈现完整排版。若需实时读取本地更新后的 <code>data.json</code>，可点击右侧手动选择文件，或在目录运行 <code>python -m http.server</code> 后访问。
+      </div>
+      <div class="notice-actions">
+        <label class="file-pick-btn">
+          选择本地 data.json
+          <input type="file" id="manualJsonInput" accept=".json,application/json" hidden />
+        </label>
+        <button type="button" class="notice-close" id="dismissNoticeBtn" aria-label="关闭提示">✕</button>
+      </div>
+    </div>
+
+    <!-- 顶部核心模块：每日 7:00-8:00 CCTV 直播直达 -->
+    <section class="card cctv-module" id="cctv-live" aria-labelledby="cctv-heading">
+      <div class="cctv-header">
+        <div class="cctv-title-row">
+          <span class="live-badge" id="cctvWindowBadge">
+            <span class="pulse-dot"></span>
+            <span id="cctvWindowStatus">每日直播直达</span>
+          </span>
+          <h2 id="cctv-heading" class="cctv-title">📺 每日 7:00-8:00 CCTV 直播直达</h2>
+        </div>
+        <div class="beijing-clock" id="beijingClock">北京时间 --:--:--</div>
+      </div>
+      <p class="cctv-desc">
+        每日清晨 07:00–08:00 锁定总台《朝闻天下》《第一时间》及全天权威财经资讯，点击下方直达央视网官方高清直播间：
+      </p>
+      <div class="cctv-grid">
+        <a class="cctv-btn cctv-1" href="https://tv.cctv.com/live/cctv1/" target="_blank" rel="noopener noreferrer">
+          <div class="cctv-btn-top">
+            <span class="channel-code">CCTV-1 综合</span>
+            <span class="channel-arrow" aria-hidden="true">↗</span>
+          </div>
+          <div class="channel-sub">朝闻天下 · 新闻联播官方同步</div>
+          <div class="channel-host">tv.cctv.com/live/cctv1</div>
+        </a>
+
+        <a class="cctv-btn cctv-2" href="https://tv.cctv.com/live/cctv2/" target="_blank" rel="noopener noreferrer">
+          <div class="cctv-btn-top">
+            <span class="channel-code">CCTV-2 财经</span>
+            <span class="channel-arrow" aria-hidden="true">↗</span>
+          </div>
+          <div class="channel-sub">第一时间 · 交易时间与环球财经</div>
+          <div class="channel-host">tv.cctv.com/live/cctv2</div>
+        </a>
+
+        <a class="cctv-btn cctv-13" href="https://tv.cctv.com/live/cctv13/" target="_blank" rel="noopener noreferrer">
+          <div class="cctv-btn-top">
+            <span class="channel-code">CCTV-13 新闻</span>
+            <span class="channel-arrow" aria-hidden="true">↗</span>
+          </div>
+          <div class="channel-sub">24小时滚动要闻 · 权威政策发布</div>
+          <div class="channel-host">tv.cctv.com/live/cctv13</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- 今日核心导读摘要条 -->
+    <section class="tldr-strip" id="tldrStrip" aria-label="今日核心提要">
+      <div class="tldr-badge">今日核心导读</div>
+      <p class="tldr-text" id="tldrText">正在载入今日财经简报...</p>
+      <div class="tldr-meta" id="tldrSources"></div>
+    </section>
+
+    <!-- 加载错误提示 -->
+    <div class="error-box hidden" id="errorBox" role="alert"></div>
+
+    <!-- 板块 (1)：今日新闻联播与重磅要闻总结 -->
+    <section class="brief-section" id="section-1" aria-labelledby="sec1-title">
+      <div class="section-header">
+        <div class="section-num">01</div>
+        <div>
+          <h2 class="section-title" id="sec1-title">今日新闻联播与重磅要闻总结</h2>
+          <p class="section-subtitle" id="sec1-summary">--</p>
+        </div>
+      </div>
+      <div class="news-grid" id="sec1-items"></div>
+    </section>
+
+    <!-- 板块 (2)：A股与美股核心动态及影响分析 -->
+    <section class="brief-section" id="section-2" aria-labelledby="sec2-title">
+      <div class="section-header">
+        <div class="section-num">02</div>
+        <div>
+          <h2 class="section-title" id="sec2-title">A股与美股核心动态及影响分析</h2>
+          <p class="section-subtitle">聚焦两地指数结构、增量资金动向与跨市场估值传导</p>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <article class="card market-card" id="aSharesCard">
+          <div class="market-card-head">
+            <div class="market-title-group">
+              <span class="market-flag">🇨🇳</span>
+              <h3>A股市场核心动态</h3>
+            </div>
+            <span class="status-pill" id="aSharesStatus">--</span>
+          </div>
+          <p class="market-summary" id="aSharesSummary">--</p>
+          <div class="driver-list" id="aSharesHighlights"></div>
+        </article>
+
+        <article class="card market-card" id="usStocksCard">
+          <div class="market-card-head">
+            <div class="market-title-group">
+              <span class="market-flag">🇺🇸</span>
+              <h3>美股市场核心动态</h3>
+            </div>
+            <span class="status-pill" id="usStocksStatus">--</span>
+          </div>
+          <p class="market-summary" id="usStocksSummary">--</p>
+          <div class="driver-list" id="usStocksHighlights"></div>
+        </article>
+      </div>
+
+      <div class="card linkage-card">
+        <div class="linkage-label">跨市场联动与传导分析</div>
+        <p class="linkage-text" id="linkageAnalysis">--</p>
+      </div>
+    </section>
+
+    <!-- 板块 (3)：全球金融中心动态 -->
+    <section class="brief-section" id="section-3" aria-labelledby="sec3-title">
+      <div class="section-header">
+        <div class="section-num">03</div>
+        <div>
+          <h2 class="section-title" id="sec3-title">全球金融中心动态</h2>
+          <p class="section-subtitle" id="sec3-summary">--</p>
+        </div>
+      </div>
+      <div class="centers-grid" id="sec3-centers"></div>
+    </section>
+
+    <!-- 板块 (4)：市场情绪与利好 / 利空板块总结 -->
+    <section class="brief-section" id="section-4" aria-labelledby="sec4-title">
+      <div class="section-header section-header-spread">
+        <div class="section-header-left">
+          <div class="section-num">04</div>
+          <div>
+            <h2 class="section-title" id="sec4-title">市场情绪与利好 / 利空板块总结</h2>
+            <p class="section-subtitle">采用 A 股通行红涨绿跌配色：<span class="legend-bull">红色 = 利好</span> · <span class="legend-bear">绿色 = 利空</span></p>
+          </div>
+        </div>
+        <div class="sector-filter" role="group" aria-label="板块筛选">
+          <button type="button" class="filter-btn active" data-filter="all">全部板块</button>
+          <button type="button" class="filter-btn" data-filter="bullish">仅看利好</button>
+          <button type="button" class="filter-btn" data-filter="bearish">仅看利空</button>
+        </div>
+      </div>
+
+      <!-- 市场情绪概览 -->
+      <div class="card sentiment-card">
+        <div class="sentiment-top">
+          <div class="sentiment-score-wrap">
+            <span class="sentiment-caption">综合市场情绪指标</span>
+            <div class="sentiment-value-row">
+              <strong class="sentiment-label" id="sentimentLabel">--</strong>
+              <span class="sentiment-score-num" id="sentimentScoreText">-- / 100</span>
+            </div>
+            <div class="gauge-track" aria-hidden="true">
+              <div class="gauge-fill" id="sentimentGaugeFill" style="width: 50%"></div>
+            </div>
+            <div class="gauge-scale">
+              <span>极度谨慎 (0)</span>
+              <span>中性平衡 (50)</span>
+              <span>乐观积极 (100)</span>
+            </div>
+          </div>
+          <div class="sentiment-analysis-wrap">
+            <p class="sentiment-analysis" id="sentimentAnalysis">--</p>
+            <div class="risk-tags-wrap" id="riskWarnings"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 利好 / 利空双栏 -->
+      <div class="sectors-split" id="sectorsSplit">
+        <div class="card sector-column bullish-column" id="bullishColumn">
+          <div class="sector-col-header bullish-header">
+            <span class="col-tag tag-bull">▲ 利好板块</span>
+            <span class="col-count" id="bullishCount">0 个方向</span>
+          </div>
+          <div class="sector-list" id="bullishList"></div>
+        </div>
+
+        <div class="card sector-column bearish-column" id="bearishColumn">
+          <div class="sector-col-header bearish-header">
+            <span class="col-tag tag-bear">▼ 利空板块</span>
+            <span class="col-count" id="bearishCount">0 个方向</span>
+          </div>
+          <div class="sector-list" id="bearishList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <strong>每日财经与新闻简报</strong> · 静态站点架构，支持一键部署至 Cloudflare Pages
+      </div>
+      <div class="footer-right">
+        <span id="footerSourceInfo">数据源加载中...</span> · <span>内容由公开 RSS 与 AI 自动整理，仅供参考，不构成任何投资建议</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

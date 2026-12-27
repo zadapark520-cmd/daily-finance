@@ -25,7 +25,7 @@ except ImportError:  # pragma: no cover
     ZoneInfo = None  # type: ignore[assignment]
     ZoneInfoNotFoundError = Exception  # type: ignore[assignment,misc]
 
-DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 USER_AGENT = "DailyFinanceBriefBot/1.0 (+https://github.com)"
 MAX_FEED_TIMEOUT_SEC = 12
 MAX_ITEM_AGE_HOURS = 72

@@ -49,8 +49,37 @@ class FeedSource:
     max_take: int = 8
 
 
-# 覆盖国内联播宏观、A股、美股、美联储、香港与欧洲/英国动态的免费公开 RSS 源
+# 覆盖新闻联播与国内政策、国内联播宏观、A股、美股、美联储、香港与欧洲/英国动态的免费公开 RSS 源
 RSS_FEEDS: list[FeedSource] = [
+    # 0. 新闻联播（19:00-19:30）与央视/新华社国内重大政策精要
+    FeedSource(
+        "xinwen_lianbo_policy",
+        "央视网-新闻联播播报",
+        "https://news.google.com/rss/search?q=(site:tv.cctv.com+OR+site:news.cctv.com)+%E6%96%B0%E9%97%BB%E8%81%94%E6%92%AD+when:7d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        10,
+    ),
+    FeedSource(
+        "xinwen_lianbo_policy",
+        "每日新闻联播要闻汇总",
+        "https://news.google.com/rss/search?q=(%22%E6%96%B0%E9%97%BB%E8%81%94%E6%92%AD%22+AND+(%E6%96%87%E5%AD%97+OR+%E6%B1%87%E6%80%BB+OR+%E6%91%98%E8%A6%81+OR+%E8%A6%81%E9%97%BB+OR+%E9%9B%86%E9%94%A6+OR+%E4%B8%BB%E8%A6%81%E5%86%85%E5%AE%B9))+when:7d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        8,
+    ),
+    FeedSource(
+        "xinwen_lianbo_policy",
+        "央视新闻-最新要闻",
+        "https://news.google.com/rss/search?q=site:news.cctv.com+(%E6%94%BF%E7%AD%96+OR+%E7%BB%8F%E6%B5%8E+OR+%E5%9B%BD%E5%8A%A1%E9%99%A2+OR+%E6%96%B0%E9%97%BB%E8%81%94%E6%92%AD)+when:3d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        8,
+    ),
+    FeedSource("xinwen_lianbo_policy", "央视新闻-公众号同步", "https://plink.anyfeeder.com/weixin/cctvnewscenter", 6),
+    FeedSource(
+        "xinwen_lianbo_policy",
+        "新华社-政策与经济要闻",
+        "https://news.google.com/rss/search?q=(site:news.cn+OR+site:xinhuanet.com)+(%E6%94%BF%E7%AD%96+OR+%E5%9B%BD%E5%8A%A1%E9%99%A2+OR+%E5%A4%AE%E8%A1%8C+OR+%E7%BB%8F%E6%B5%8E%E5%B7%A5%E4%BD%9C)+when:3d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        8,
+    ),
+    FeedSource("xinwen_lianbo_policy", "新华网-综合要闻", "https://plink.anyfeeder.com/newscn/whxw", 6),
+    FeedSource("xinwen_lianbo_policy", "人民网-要闻头条", "https://plink.anyfeeder.com/people", 6),
+    FeedSource("xinwen_lianbo_policy", "中国新闻网-重要时政", "https://www.chinanews.com.cn/rss/importnews.xml", 6),
     # 1. 国内新闻联播、宏观政策与综合财经
     FeedSource("domestic_macro", "中国新闻网-财经", "https://www.chinanews.com.cn/rss/finance.xml", 8),
     FeedSource("domestic_macro", "中国新闻网-时政", "https://www.chinanews.com.cn/rss/china.xml", 6),
@@ -116,6 +145,7 @@ RSS_FEEDS: list[FeedSource] = [
 ]
 
 BUCKET_LABELS = {
+    "xinwen_lianbo_policy": "【每日 19:00-19:30《新闻联播》文字汇总、央视新闻与新华社国内政策】",
     "domestic_macro": "【国内新闻联播、宏观政策与财经要闻】",
     "a_shares": "【A股市场核心动态】",
     "us_wallstreet": "【美股与华尔街市场动态】",
@@ -241,9 +271,9 @@ def fetch_single_feed(source: FeedSource) -> tuple[str, list[dict[str, Any]], st
 def collect_all_feeds() -> tuple[dict[str, list[dict[str, Any]]], list[str]]:
     buckets: dict[str, list[dict[str, Any]]] = {k: [] for k in BUCKET_LABELS}
     succeeded_sources: list[str] = []
-    seen_titles: set[str] = set()
+    seen_by_bucket: dict[str, set[str]] = {k: set() for k in BUCKET_LABELS}
 
-    with ThreadPoolExecutor(max_workers=10) as pool:
+    with ThreadPoolExecutor(max_workers=12) as pool:
         futures = {pool.submit(fetch_single_feed, src): src for src in RSS_FEEDS}
         for future in as_completed(futures):
             src = futures[future]
@@ -253,6 +283,7 @@ def collect_all_feeds() -> tuple[dict[str, list[dict[str, Any]]], list[str]]:
                 continue
             if items:
                 succeeded_sources.append(name)
+            seen_titles = seen_by_bucket[src.bucket]
             for item in items:
                 norm_title = re.sub(r"[\W_]+", "", item["title"].lower())
                 if not norm_title or norm_title in seen_titles:
@@ -275,15 +306,16 @@ def build_prompt(buckets: dict[str, list[dict[str, Any]]], now_bj: datetime) -> 
         "",
         "核心要求：",
         "1. 严格依据下方提供的新闻事实进行归纳与联动分析，禁止编造未出现过的具体股票代码、收盘点位或虚假URL。",
-        "2. section_1_news_brief：提炼 4 到 6 条「今日新闻联播与重磅要闻总结」（优先覆盖宏观政策、央行/证监会/国务院动向、产业与重磅要闻）；其中的 url 字段若能直接匹配下方新闻中的原始链接则原样填入，否则留空字符串 \"\"。",
-        "3. section_2_markets：分别总结 A股（a_shares）与美股（us_stocks）核心动态，各给 2-3 条 highlights，并在 linkage_analysis 深入分析中美市场、汇率与利率的跨市场传导影响。",
-        "4. section_3_global_centers：centers 数组必须包含 4 个板块，分别对应：",
+        "2. xinwen_lianbo_policy（新增核心置顶板块：「新闻联播与国内政策精要」）：专门依据【每日 19:00-19:30《新闻联播》文字汇总、央视新闻与新华社国内政策】信源，提炼 4 到 6 条每日 19:00–19:30《新闻联播》重点播报及中央/国务院/部委重大政策核心要点；包含 summary（整体政策定调）、policy_themes（3-5 个政策主题关键词）及 items（每条含 headline、policy_level 如“联播头条/中央决策/国务院部署/部委新规”、key_points 核心要点、strategic_impact 政策与产业信号、source、url）。url 若能直接匹配下方新闻链接则原样填入，否则留空字符串 \"\"。",
+        "3. section_1_news_brief：提炼 4 到 6 条「今日新闻联播与重磅要闻总结」（聚焦宏观经济数据、资本市场重要信号、重大产业进展）；其中的 url 字段若能直接匹配下方新闻中的原始链接则原样填入，否则留空字符串 \"\"。",
+        "4. section_2_markets：分别总结 A股（a_shares）与美股（us_stocks）核心动态，各给 2-3 条 highlights，并在 linkage_analysis 深入分析中美市场、汇率与利率的跨市场传导影响。",
+        "5. section_3_global_centers：centers 数组必须包含 4 个板块，分别对应：",
         "   - id='hongkong'：香港 · 国际金融中心（港股、金管局、港交所、离岸人民币等）",
         "   - id='wallstreet'：华尔街 · 纽约资本市场（投行观点、美债、大宗与资金流向）",
         "   - id='fed'：美联储 · 货币政策与银行监管（Fed 利率指引、官员表态、银行监管等）",
         "   - id='uk_europe'：英国与欧洲 · 央行与伦敦金融城（英国央行 BoE、欧洲央行 ECB、英镑/欧元经济）",
-        "5. section_4_sentiment_sectors：给出今日市场综合情绪（score 为 0-100 整数，tone 仅可为 bullish / bearish / neutral），并按 A 股「红涨绿跌」惯例整理 bullish_sectors（3-5 个利好板块）与 bearish_sectors（2-4 个利空/承压板块）。",
-        "6. headline_tldr：用 1-2 句话精炼概括今日全球财经与政策的核心主线。",
+        "6. section_4_sentiment_sectors：给出今日市场综合情绪（score 为 0-100 整数，tone 仅可为 bullish / bearish / neutral），并按 A 股「红涨绿跌」惯例整理 bullish_sectors（3-5 个利好板块）与 bearish_sectors（2-4 个利空/承压板块）。",
+        "7. headline_tldr：用 1-2 句话精炼概括今日全球财经与国内政策的核心主线。",
         "",
         "===== 抓取到的实时 RSS 新闻列表 =====",
     ]
@@ -308,6 +340,31 @@ def get_rest_response_schema() -> dict[str, Any]:
         "type": "OBJECT",
         "properties": {
             "headline_tldr": {"type": "STRING"},
+            "xinwen_lianbo_policy": {
+                "type": "OBJECT",
+                "properties": {
+                    "title": {"type": "STRING"},
+                    "broadcast_window": {"type": "STRING"},
+                    "summary": {"type": "STRING"},
+                    "policy_themes": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "items": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "headline": {"type": "STRING"},
+                                "policy_level": {"type": "STRING"},
+                                "key_points": {"type": "STRING"},
+                                "strategic_impact": {"type": "STRING"},
+                                "source": {"type": "STRING"},
+                                "url": {"type": "STRING"},
+                            },
+                            "required": ["headline", "policy_level", "key_points", "strategic_impact", "source", "url"],
+                        },
+                    },
+                },
+                "required": ["title", "broadcast_window", "summary", "policy_themes", "items"],
+            },
             "section_1_news_brief": {
                 "type": "OBJECT",
                 "properties": {
@@ -449,6 +506,7 @@ def get_rest_response_schema() -> dict[str, Any]:
         },
         "required": [
             "headline_tldr",
+            "xinwen_lianbo_policy",
             "section_1_news_brief",
             "section_2_markets",
             "section_3_global_centers",
@@ -460,6 +518,21 @@ def get_rest_response_schema() -> dict[str, Any]:
 def generate_via_sdk(api_key: str, model: str, prompt: str) -> dict[str, Any]:
     from google import genai
     from pydantic import BaseModel, Field
+
+    class PolicyBriefItem(BaseModel):
+        headline: str
+        policy_level: str = Field(description="如：联播头条、中央决策、国务院部署、部委新规")
+        key_points: str
+        strategic_impact: str
+        source: str
+        url: str = ""
+
+    class XinwenLianboPolicy(BaseModel):
+        title: str = Field(default="新闻联播与国内政策精要")
+        broadcast_window: str = Field(default="每日 19:00–19:30《新闻联播》及中央重要政策通报")
+        summary: str
+        policy_themes: list[str]
+        items: list[PolicyBriefItem]
 
     class NewsItem(BaseModel):
         title: str
@@ -524,6 +597,7 @@ def generate_via_sdk(api_key: str, model: str, prompt: str) -> dict[str, Any]:
 
     class BriefingPayload(BaseModel):
         headline_tldr: str
+        xinwen_lianbo_policy: XinwenLianboPolicy
         section_1_news_brief: Section1NewsBrief
         section_2_markets: Section2Markets
         section_3_global_centers: Section3GlobalCenters
@@ -596,7 +670,12 @@ def assemble_final_json(
     if sentiment.get("tone") not in ("bullish", "bearish", "neutral"):
         sentiment["tone"] = "bullish" if score >= 60 else ("bearish" if score <= 40 else "neutral")
 
-    session_label = "早报 08:00" if now_bj.hour < 14 else "晚报 20:00"
+    if now_bj.hour < 11:
+        session_label = "早报 08:00"
+    elif now_bj.hour < 17:
+        session_label = "午报 13:00"
+    else:
+        session_label = "晚报 20:30"
 
     return {
         "meta": {
@@ -609,6 +688,7 @@ def assemble_final_json(
             "source_names": succeeded_sources,
             "model": model,
         },
+        "xinwen_lianbo_policy": ai_data["xinwen_lianbo_policy"],
         "section_1_news_brief": ai_data["section_1_news_brief"],
         "section_2_markets": ai_data["section_2_markets"],
         "section_3_global_centers": ai_data["section_3_global_centers"],

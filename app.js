@@ -17,6 +17,46 @@
       source_names: ['中国新闻网', '新华社/新闻联播要闻', 'CNBC', '美联储官网 (Fed)', '英国央行 (BoE)', '香港交易所 (HKEX)'],
       model: 'initial-sample-data'
     },
+    xinwen_lianbo_policy: {
+      title: '新闻联播与国内政策精要',
+      broadcast_window: '每日 19:00–19:30《新闻联播》及中央重要政策通报',
+      summary: '近期《新闻联播》与权威政策通报聚焦稳增长宏观政策发力、推动场景开放激发民营企业创新活力，以及高技术引资与工业企业效益稳步修复。',
+      policy_themes: ['经济工作重点', '激发民企活力', '高技术产业引资', '资本市场稳市'],
+      items: [
+        {
+          headline: '中共中央政治局召开民主生活会，强调持之以恒推进高质量发展与全面从严治党',
+          policy_level: '联播头条',
+          key_points: '会议围绕凝心聚力做好经济社会发展各项工作作出部署，要求坚定信心、真抓实干，把党中央决策部署落到实处。',
+          strategic_impact: '进一步强化宏观治理定力与政策执行一致性，稳定市场对中长期制度环境与改革落地的预期。',
+          source: '央视网《新闻联播》',
+          url: ''
+        },
+        {
+          headline: '系列权威述评深入阐释明年经济工作六个重大问题',
+          policy_level: '中央决策',
+          key_points: '聚焦扩大国内需求、因地制宜发展新质生产力、防范化解重点领域风险及统筹政策协同，明确宏观调控着力点。',
+          strategic_impact: '为市场预判财政发力空间、消费扩容路径及产业政策主线提供清晰政策坐标。',
+          source: '新华网 / 新华社',
+          url: ''
+        },
+        {
+          headline: '多部门政策“组合拳”持续推动场景培育开放，激发民营企业创新活力',
+          policy_level: '部委新规',
+          key_points: '围绕算力、智能制造、绿色低碳与民生应用等重点领域开放更多应用场景，降低民营企业参与重大创新项目门槛。',
+          strategic_impact: '直接利好专精特新民营科技企业及人工智能、商业航天等新质生产力赛道的订单落地。',
+          source: '央视新闻',
+          url: ''
+        },
+        {
+          headline: '1—11月高技术产业实际使用外资同比增长26.5%，规上工业利润增长14.8%',
+          policy_level: '宏观数据',
+          key_points: '高技术产业引资保持高速增长，叠加规上工业企业利润同比修复至14.8%，外资与中国制造业转型升级双向奔赴特征明显。',
+          strategic_impact: '印证高端制造与外向型高附加值产业链具备较强基本面韧性，对人民币资产估值形成支撑。',
+          source: '央视网 / 人民网',
+          url: ''
+        }
+      ]
+    },
     section_1_news_brief: {
       title: '今日新闻联播与重磅要闻总结',
       summary: '今日国内要闻聚焦宏观跨周期统筹、资本市场增量政策储备及金融监管规则完善，同时重大交通基建与自动驾驶产业立法过渡取得新进展。',
@@ -301,6 +341,64 @@
     }
   }
 
+  function renderLianboPolicy(policy = {}) {
+    const sectionEl = document.getElementById('section-lianbo');
+    if (!sectionEl) return;
+
+    if (!policy || (!policy.summary && (!Array.isArray(policy.items) || !policy.items.length))) {
+      sectionEl.classList.add('hidden');
+      return;
+    }
+    sectionEl.classList.remove('hidden');
+
+    const titleEl = document.getElementById('lianbo-title');
+    const windowEl = document.getElementById('lianbo-window');
+    const summaryEl = document.getElementById('lianbo-summary');
+    const themesEl = document.getElementById('lianbo-themes');
+    const gridEl = document.getElementById('lianbo-items');
+
+    if (titleEl && policy.title) titleEl.textContent = policy.title;
+    if (windowEl) {
+      windowEl.textContent = policy.broadcast_window || '每日 19:00–19:30《新闻联播》及中央部委重要政策';
+    }
+    if (summaryEl) summaryEl.textContent = policy.summary || '今日《新闻联播》及国内重大政策核心要点汇总。';
+
+    const themes = Array.isArray(policy.policy_themes) ? policy.policy_themes : [];
+    if (themesEl) {
+      themesEl.innerHTML = themes.map((t) => `<span class="policy-theme-chip"># ${escapeHtml(t)}</span>`).join('');
+    }
+
+    const items = Array.isArray(policy.items) ? policy.items : [];
+    if (!gridEl) return;
+    if (!items.length) {
+      gridEl.innerHTML = '<div class="policy-item-card">暂无联播与政策条目</div>';
+      return;
+    }
+
+    gridEl.innerHTML = items
+      .map((item) => {
+        const sourceName = escapeHtml(item.source || '权威官媒');
+        const sourceHtml = isSafeHttpUrl(item.url)
+          ? `<a class="source-link" href="${escapeHtml(item.url.trim())}" target="_blank" rel="noopener noreferrer">${sourceName} ↗</a>`
+          : `<span class="source-link">${sourceName}</span>`;
+
+        return `
+          <article class="policy-item-card">
+            <div class="policy-item-top">
+              <span class="policy-level-badge">${escapeHtml(item.policy_level || '联播要闻')}</span>
+              ${sourceHtml}
+            </div>
+            <h3 class="policy-headline">${escapeHtml(item.headline)}</h3>
+            <p class="policy-keypoints">${escapeHtml(item.key_points)}</p>
+            <div class="policy-impact">
+              <strong>政策信号：</strong>${escapeHtml(item.strategic_impact)}
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
   function renderSection1(sec1 = {}) {
     const titleEl = document.getElementById('sec1-title');
     const summaryEl = document.getElementById('sec1-summary');
@@ -475,6 +573,7 @@
 
   function renderBriefing(data) {
     renderMeta(data.meta);
+    renderLianboPolicy(data.xinwen_lianbo_policy);
     renderSection1(data.section_1_news_brief);
     renderSection2(data.section_2_markets);
     renderSection3(data.section_3_global_centers);

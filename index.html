@@ -52,7 +52,8 @@
     <nav class="sub-nav" aria-label="简报板块导航">
       <div class="container sub-nav-inner">
         <a href="#cctv-live" class="nav-pill nav-pill-live">📺 CCTV 直播</a>
-        <a href="#section-1" class="nav-pill">1. 联播与要闻</a>
+        <a href="#section-lianbo" class="nav-pill nav-pill-policy">🏛️ 联播与政策精要</a>
+        <a href="#section-1" class="nav-pill">1. 宏观与要闻</a>
         <a href="#section-2" class="nav-pill">2. A股与美股</a>
         <a href="#section-3" class="nav-pill">3. 全球金融中心</a>
         <a href="#section-4" class="nav-pill">4. 情绪与利好利空</a>
@@ -130,6 +131,22 @@
 
     <!-- 加载错误提示 -->
     <div class="error-box hidden" id="errorBox" role="alert"></div>
+
+    <!-- 新增核心置顶板块：新闻联播与国内政策精要 -->
+    <section class="card policy-spotlight" id="section-lianbo" aria-labelledby="lianbo-title">
+      <div class="policy-header">
+        <div class="policy-title-group">
+          <div class="policy-badge-row">
+            <span class="policy-kicker-badge">🏛️ 政策核心风向</span>
+            <span class="policy-window-pill" id="lianbo-window">每日 19:00–19:30《新闻联播》及中央部委重要政策</span>
+          </div>
+          <h2 class="policy-title" id="lianbo-title">新闻联播与国内政策精要</h2>
+        </div>
+        <div class="policy-themes" id="lianbo-themes"></div>
+      </div>
+      <p class="policy-summary" id="lianbo-summary">正在载入《新闻联播》与国内重要政策精要...</p>
+      <div class="policy-grid" id="lianbo-items"></div>
+    </section>
 
     <!-- 板块 (1)：今日新闻联播与重磅要闻总结 -->
     <section class="brief-section" id="section-1" aria-labelledby="sec1-title">

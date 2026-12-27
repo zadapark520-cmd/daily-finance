@@ -50,14 +50,14 @@ daily-finance/
 ## GitHub Actions 自动更新配置
 
 工作流文件位于 `.github/workflows/daily-update.yml`：
-- **自动定时**：每天北京时间 **08:00**（UTC 00:00）与 **20:00**（UTC 12:00）自动运行并提交更新后的 `data.json`。
+- **自动定时**：每天北京时间 **08:00**（UTC `0 0 * * *`）、**13:00**（UTC `0 5 * * *`）与 **20:30**（UTC `30 12 * * *`）自动运行并提交更新后的 `data.json`。
 - **手动触发**：可在 GitHub 仓库的 `Actions` -> `Daily Finance Briefing Update` 页面点击 **Run workflow** 随时手动更新。
 
 ### 仓库设置步骤
 1. 将本项目推送到 GitHub 仓库。
 2. 在 GitHub 仓库页面进入 **Settings -> Secrets and variables -> Actions**：
    - 点击 **New repository secret**，添加 `GEMINI_API_KEY`（填入你的 Google AI Studio API Key）。
-   - （可选）在 **Variables** 中添加 `GEMINI_MODEL`（默认使用 `gemini-2.5-flash`）。
+   - （可选）在 **Variables** 中添加 `GEMINI_MODEL`（默认使用 `gemini-3.5-flash-lite`）。
 3. 确认 **Settings -> Actions -> General -> Workflow permissions** 为 **Read and write permissions**（工作流内已配置 `permissions: contents: write`）。
 
 ## 部署到 Cloudflare Pages
